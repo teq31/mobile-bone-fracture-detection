@@ -11,12 +11,14 @@ Automated security tests for the backend, in `SecurityTest`
 | Request without a token | 401 | pass |
 | Tampered token (broken signature) | 401 | pass |
 | Garbage token | 401 | pass |
+| Expired token | 401 | pass |
 | Patient calls an admin endpoint (`GET /api/admin/audit`) | 403 | pass |
 | Administrator calls the admin endpoint | 200 | pass |
 | Patient A reads patient B's analysis (`/{id}`, `/{id}/image`) | denied | pass |
 | Owner reads their own analysis | 200 | pass |
-| 5 wrong passwords then a login attempt | account locked | pass |
+| 5 wrong passwords then a login attempt | account locked (429) | pass |
 | Non-image file upload | 400 | pass |
+| Oversized upload mapped by the handler | 413 | pass |
 
 Authorization is enforced three ways: `SecurityConfig` (token required for
 everything except register/login and the health check), the `@RequiresRole`

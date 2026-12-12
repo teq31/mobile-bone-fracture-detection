@@ -1,5 +1,6 @@
 package com.bonefracture.security;
 
+import com.bonefracture.api.ApiExceptionHandler;
 import com.bonefracture.persistence.UserEntity;
 import com.bonefracture.persistence.UserRepository;
 import com.bonefracture.user.Role;
@@ -8,18 +9,29 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,6 +50,9 @@ class SecurityTest {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private JwtEncoder jwtEncoder;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -141,6 +156,35 @@ class SecurityTest {
                         .param("bodyPart", "WRIST")
                         .header("Authorization", bearer(patient)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void expiredToken_isUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/analyses/history")
+                        .header("Authorization", "Bearer " + expiredTokenFor(patient)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void oversizedUpload_isMappedToPayloadTooLarge() {
+        ApiExceptionHandler handler = new ApiExceptionHandler();
+        ProblemDetail problem = handler.payloadTooLarge(
+                new MaxUploadSizeExceededException(25L * 1024 * 1024));
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE.value(), problem.getStatus());
+    }
+
+    private String expiredTokenFor(UserEntity user) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer("mobile-bone-fracture-detection")
+                .issuedAt(now.minus(2, ChronoUnit.HOURS))
+                .expiresAt(now.minus(1, ChronoUnit.HOURS))
+                .subject(String.valueOf(user.getId()))
+                .claim("email", user.getEmail())
+                .claim("role", user.getRole().name())
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
     private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {
