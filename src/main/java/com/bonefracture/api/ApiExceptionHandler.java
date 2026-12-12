@@ -6,11 +6,13 @@ import com.bonefracture.booking.AppointmentNotFoundException;
 import com.bonefracture.booking.NotAllowedException;
 import com.bonefracture.booking.NotificationNotFoundException;
 import com.bonefracture.security.AccessDeniedException;
+import com.bonefracture.security.TooManyLoginAttemptsException;
 import com.bonefracture.user.UserNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Turns the exceptions of the services into HTTP responses, in one place for all controllers.
@@ -43,5 +45,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail unauthorized(InvalidCredentialsException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ProblemDetail tooManyRequests(TooManyLoginAttemptsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail payloadTooLarge(MaxUploadSizeExceededException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, "uploaded file is too large");
     }
 }
