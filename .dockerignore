@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+*.iml
+target
+uploads
+models
+mobile
+ml
+docs
+demo
+*.md
+.env
+.env.*
+!.env.example

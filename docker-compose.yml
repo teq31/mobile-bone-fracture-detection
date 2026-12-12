@@ -11,11 +11,17 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
-      # models/yolov8-fracture.onnx, created by ml/export_onnx.py
-      - ./models:/app/models:ro
+      - uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   db:
     image: postgres:16
@@ -27,6 +33,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-bonefracture}
     volumes:
       - db-data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-bonefracture}"]
       interval: 5s
@@ -35,3 +42,4 @@ services:
 
 volumes:
   db-data:
+  uploads:
