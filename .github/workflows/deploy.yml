@@ -1,0 +1,66 @@
+# Deploys the backend to the server over SSH. Started manually (workflow_dispatch).
+# Pulls the image from ghcr.io, runs docker-compose.prod.yml, then checks the public health endpoint.
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Image tag to deploy (latest or a commit SHA)
+        required: false
+        default: latest
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    name: Deploy to the server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Copy the prod compose file to the server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: docker-compose.prod.yml
+          target: ~/bonefracture
+
+      - name: Pull the image and start the stack
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd ~/bonefracture
+            cat > .env <<EOF
+            IMAGE_TAG=${{ github.event.inputs.image_tag }}
+            DB_NAME=bonefracture
+            DB_USERNAME=bonefracture
+            DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+            JWT_SECRET=${{ secrets.JWT_SECRET }}
+            ADMIN_EMAIL=${{ secrets.ADMIN_EMAIL }}
+            ADMIN_PASSWORD=${{ secrets.ADMIN_PASSWORD }}
+            EOF
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+
+      - name: Check the public health endpoint
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "http://${{ secrets.DEPLOY_HOST }}:8080/actuator/health" | grep -q UP; then
+              echo "health is UP"
+              exit 0
+            fi
+            echo "waiting for the service... ($i)"
+            sleep 10
+          done
+          echo "service did not become healthy in time"
+          exit 1
