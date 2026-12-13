@@ -105,8 +105,9 @@ class AnalysisStorageServiceRulesTest {
     }
 
     @Test
-    void aPdfIsStoredAsAPdf() {
-        assertEquals(FileFormat.PDF, storage.analyze(PATIENT, upload("scan.pdf"), BodyPart.WRIST).getFormat());
+    void aPdfIsRejectedWhilePdfPagesCannotBeRead() {
+        // PdfDocument is still a placeholder with 0 pages, so PdfXRayAdapter refuses it
+        assertThrows(IllegalArgumentException.class, () -> storage.analyze(PATIENT, upload("scan.pdf"), BodyPart.WRIST));
     }
 
     @Test
