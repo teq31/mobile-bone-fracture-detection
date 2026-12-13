@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../models/audit_entry.dart';
+import '../models/monitor_status.dart';
 import '../models/operation_stats.dart';
 import '../models/user.dart';
 import '../widgets/common.dart';
@@ -22,7 +23,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final state = AppScope.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(const ['Doctors to verify', 'Account activity', 'Analysis speed'][_tab]),
+        title: Text(const ['Doctors to verify', 'Account activity', 'Analysis speed', 'Runtime monitors'][_tab]),
         actions: [
           IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: state.logout),
         ],
@@ -33,6 +34,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           _UnverifiedDoctors(visible: _tab == 0),
           _AuditLog(visible: _tab == 1),
           _Performance(visible: _tab == 2),
+          _Monitors(visible: _tab == 3),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -42,6 +44,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           NavigationDestination(icon: Icon(Icons.verified_user_outlined), selectedIcon: Icon(Icons.verified_user), label: 'Doctors'),
           NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Audit'),
           NavigationDestination(icon: Icon(Icons.speed_outlined), selectedIcon: Icon(Icons.speed), label: 'Speed'),
+          NavigationDestination(icon: Icon(Icons.monitor_heart_outlined), selectedIcon: Icon(Icons.monitor_heart), label: 'Monitors'),
         ],
       ),
     );
@@ -301,6 +304,90 @@ class _PerformanceState extends State<_Performance> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+// the MOP monitors on the server: is any rule broken, how many checks passed
+class _Monitors extends StatefulWidget {
+  final bool visible;
+
+  const _Monitors({required this.visible});
+
+  @override
+  State<_Monitors> createState() => _MonitorsState();
+}
+
+class _MonitorsState extends State<_Monitors> {
+  Future<List<MonitorStatus>>? _monitors;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.visible) _monitors ??= _load();
+  }
+
+  @override
+  void didUpdateWidget(_Monitors oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible && !oldWidget.visible) setState(() => _monitors = _load());
+  }
+
+  Future<List<MonitorStatus>> _load() => AppScope.of(context).admin.monitors();
+
+  // analysis-pipeline -> Analysis pipeline
+  static String _title(String name) {
+    final words = name.replaceAll('-', ' ');
+    return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monitors = _monitors;
+    if (monitors == null) return const SizedBox.shrink();
+    return FutureBuilder<List<MonitorStatus>>(
+      future: monitors,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return MessageView(
+            icon: Icons.cloud_off,
+            message: snapshot.error.toString(),
+            onRetry: () => setState(() => _monitors = _load()),
+          );
+        }
+        final list = snapshot.data!;
+        if (list.isEmpty) {
+          return const MessageView(icon: Icons.monitor_heart, message: 'No monitors on the server');
+        }
+        final colors = Theme.of(context).colorScheme;
+        return RefreshIndicator(
+          onRefresh: () async {
+            final reload = _load();
+            setState(() => _monitors = reload);
+            await reload;
+          },
+          child: ListView.separated(
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final m = list[index];
+              return ListTile(
+                leading: Icon(
+                  m.violated ? Icons.error_outline : Icons.check_circle_outline,
+                  color: m.violated ? colors.error : Colors.green,
+                ),
+                title: Text(_title(m.name)),
+                subtitle: Text('${m.validations} correct · ${m.violations} violations'),
+                trailing: Text(m.violated ? 'VIOLATED' : 'OK',
+                    style: TextStyle(fontWeight: FontWeight.w600, color: m.violated ? colors.error : Colors.green)),
               );
             },
           ),
