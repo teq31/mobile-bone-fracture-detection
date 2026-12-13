@@ -103,4 +103,43 @@ class ImagePreprocessorTest {
         assertThrows(IllegalArgumentException.class, () -> preprocessor.resize(broken));
         assertThrows(IllegalArgumentException.class, () -> preprocessor.normalize(broken));
     }
+
+    @Test
+    void targetSizeIsTheModelInputSize() {
+        assertEquals(640, preprocessor.getTargetSize());
+    }
+
+    @Test
+    void normalizeTurnsAColourImageGrey() throws IOException {
+        BufferedImage colour = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < 10; x++) {
+            for (int y = 0; y < 20; y++) {
+                colour.setRGB(x, y, 0x808080);
+            }
+        }
+
+        XRayImage normalized = preprocessor.normalize(xray("colour-norm.png", colour));
+
+        BufferedImage pixels = ImageIO.read(new File(normalized.getPath()));
+        assertEquals(1, pixels.getRaster().getNumBands());
+        assertEquals(255, pixels.getRaster().getSample(2, 2, 0));
+    }
+
+    @Test
+    void aFolderInsteadOfAnImageIsRejected() {
+        XRayImage folderPath = new XRayImage(folder.getPath(), FileFormat.PNG, BodyPart.WRIST, false);
+
+        assertThrows(IllegalArgumentException.class, () -> preprocessor.resize(folderPath));
+    }
+
+    @Test
+    void aResultThatCannotBeSavedIsReported() throws IOException {
+        XRayImage source = xray("blocked.png", grey(10, 10, 50));
+        // a non-empty folder where the resized PNG should go, so it cannot be replaced
+        File blocker = new File(folder, "blocked-resized.png");
+        assertTrue(blocker.mkdir());
+        Files.write(new File(blocker, "keep.txt").toPath(), new byte[]{1});
+
+        assertThrows(java.io.UncheckedIOException.class, () -> preprocessor.resize(source));
+    }
 }
