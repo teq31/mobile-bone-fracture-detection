@@ -5,6 +5,7 @@ import 'package:bone_fracture_app/models/app_notification.dart';
 import 'package:bone_fracture_app/models/appointment.dart';
 import 'package:bone_fracture_app/models/audit_entry.dart';
 import 'package:bone_fracture_app/models/doctor.dart';
+import 'package:bone_fracture_app/models/monitor_status.dart';
 import 'package:bone_fracture_app/models/operation_stats.dart';
 import 'package:bone_fracture_app/models/user.dart';
 import 'package:bone_fracture_app/services/analysis_service.dart';
@@ -179,6 +180,16 @@ void main() {
     expect(stats.operation, 'YoloOnnxModel.detect');
     expect(stats.calls, 3);
     expect(stats.averageMillis, 152.4);
+  });
+
+  test('monitor from GET /api/admin/monitors', () {
+    final ok = MonitorStatus.fromJson({'name': 'analysis-pipeline', 'state': 'OK', 'validations': 12, 'violations': 0});
+    final broken = MonitorStatus.fromJson({'name': 'analysis-access', 'state': 'VIOLATED', 'validations': 3, 'violations': 1});
+
+    expect(ok.violated, isFalse);
+    expect(ok.validations, 12);
+    expect(broken.violated, isTrue);
+    expect(broken.violations, 1);
   });
 
   test('error message from a ProblemDetail body', () {
