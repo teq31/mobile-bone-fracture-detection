@@ -74,6 +74,7 @@ with a chosen EXIF orientation, like the photos a phone sends.
 | Aspect tests (AOP) | `aspect`, `cache`, `audit`, `security` packages | logging, caching, audit, role checks, login throttling |
 | Runtime monitors (MOP, Lab 9) | `src/test/java/com/bonefracture/monitor` | see `src/main/java/com/bonefracture/monitor/README.md` |
 | Security tests | `security/SecurityTest` | see [security.md](security.md) |
+| Load and stress tests | `tests/load` (k6) | see [load.md](load.md) |
 | Mobile app | `mobile/test` | models and image fitting; `flutter test` |
 
 ## Continuous integration
