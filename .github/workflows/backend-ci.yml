@@ -1,4 +1,5 @@
-# Runs all backend tests (mvn clean test) on every pull request to main and on every push to main.
+# Runs all backend tests (mvn clean verify) on every pull request to main and on every push to main,
+# measures coverage with JaCoCo and keeps the HTML report as an artifact (coverage-report).
 # The tests use H2 in memory, so no database or secrets are needed here.
 name: Backend CI
 
@@ -32,8 +33,19 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Run the tests
-        run: mvn -B clean test
+      # verify = the tests + the JaCoCo coverage report and the 80% rule for the analysis pipeline.
+      # TEMPORARY: the 80% rule only warns (haltOnFailure=false) until the component reaches 80%;
+      # then remove -Djacoco.haltOnFailure=false so a drop under 80% fails the build.
+      - name: Run the tests and measure coverage
+        run: mvn -B clean verify -Djacoco.haltOnFailure=false
+
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: target/site/jacoco/
+          retention-days: 14
 
       - name: Keep the test reports if something failed
         if: failure()
