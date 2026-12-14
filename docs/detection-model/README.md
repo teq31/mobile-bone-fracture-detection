@@ -58,7 +58,7 @@ so the model, the stored image and the app all use the same upright picture.
 4. Boxes are mapped back to the original image and returned as `Detection`s in an `AnalysisResult`.
    Class names are read from the model's metadata.
 
-The model file is loaded on the first analysis. `AnalysisBeansConfig` registers `YoloOnnxModel` as
+The model file is loaded at startup by `ModelWarmUp` (see below). `AnalysisBeansConfig` registers `YoloOnnxModel` as
 the main model when `models/yolov8-fracture.onnx` exists (path: `YOLO_MODEL`), otherwise the
 placeholder `YoloModel`, so the app starts without the file.
 
@@ -67,6 +67,52 @@ Two aspects of the team already apply to `YoloOnnxModel` through `DetectionModel
   analysed twice;
 - `PerformanceMonitoringAspect` (Teodora): times every analysis step, including the inference.
 
+## In production (Docker)
+Checked on the image published by the CD workflow (`ghcr.io/teq31/mobile-bone-fracture-detection:latest`,
+built from `103e6ca`), run locally with 2 CPUs, like the server:
+
+- The image contains the model from the `model-v1` Release, 44,759,050 bytes, SHA-256 checked while building.
+- At startup the log shows which model is used (`AnalysisBeansConfig`):
+  `detection model: /opt/model/yolov8-fracture.onnx`, or a warning when the file is missing and the
+  empty placeholder is used.
+- The 4 demo X-rays give exactly the boxes and confidences in `demo/README.md`.
+
+Warm-up: `ModelWarmUp` runs the main model once at startup on a blank image (about 0.6 s), then clears
+`/api/performance/stats`. Without it the first analysis of a user took 0.87 s instead of ~0.2 s;
+with it, 0.36 s.
+
+Memory, measured with `docker stats` (2 CPUs, `-Xmx512m`):
+
+| | container memory |
+|---|---|
+| started, model loaded | ~420 MB |
+| 5 users analysing for 3 min | 943 MB |
+| 10 users, after ~2,300 analyses | 1.21 GB |
+| 80 users (stress test) | 1.16 GB |
+
+Java uses at most 512 MB, the rest is ONNX Runtime and the JVM itself. `docker-compose.prod.yml`
+therefore sets `-Xmx512m` and `mem_limit: 1400m`, which leaves ~600 MB of a 2 GB server for the system
+and PostgreSQL. `-XX:+ExitOnOutOfMemoryError` makes Java stop if the heap is ever full, so Docker restarts
+it (`restart: unless-stopped`) instead of leaving a server that no longer answers.
+
+The first stress test filled the heap after ~230 analyses and the server stopped answering: every
+analysis kept its heatmaps (one image as large as the X-ray per detection, ~3 MB each) in the in-memory
+history and in the cache. Heatmaps are now drawn only when they are asked for (`Heatmap.drawnWhenAsked`).
+Also, `YoloOnnxModel.detect` runs one image at a time: ONNX Runtime already uses every core for one image,
+so the CPUs stay fully used (3.3-4 analyses/s) and the waiting analyses do not hold the model's buffers.
+
+Analysis time from `/api/performance/stats` (average per step):
+
+| step | local, 1 user | local, 5 and 10 users | server |
+|---|---|---|---|
+| `ImagePreprocessor.resize` | 33 ms | 65 ms | to measure once the server is up |
+| `YoloOnnxModel.detect` | 177 ms | 293 ms | to measure once the server is up |
+| whole analysis (`FractureAnalysisFacade.analyzeXRay`) | 218 ms | 2,508 ms | to measure once the server is up |
+
+With more users the model itself is only a little slower; the analyses wait for it in turn.
+
+Details of the load and stress tests: `docs/testing/load.md`.
+
 ## Tests
 - `LetterboxTest`: scale and padding, grey padding, RGB 0..1, 16-bit grey, boxes mapped back and clipped
 - `YoloOutputDecoderTest`: threshold, centre to corners, best class, NMS, different classes kept, order
@@ -74,5 +120,7 @@ Two aspects of the team already apply to `YoloOnnxModel` through `DetectionModel
   Ultralytics on a GRAZPEDWRI-DX test image (confidence within 0.01, boxes within 3 px).
   The last one is skipped when the model file is missing.
 - `AnalysisBeansConfigTest`: ONNX model as main model when the file exists, placeholder otherwise
+- `ModelWarmUpTest`: the main model runs once at startup, its time is not left in the stats, a failed
+  warm-up does not stop the app
 
 Demo X-rays with the expected boxes: `demo/README.md`.

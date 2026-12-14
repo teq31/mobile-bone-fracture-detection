@@ -27,7 +27,11 @@ public class HeatmapGenerator {
         double sigmaX = Math.max(1.0, box.getWidth() * SPREAD);
         double sigmaY = Math.max(1.0, box.getHeight() * SPREAD);
         float confidence = Math.max(0f, Math.min(1f, detection.getConfidence()));
+        return Heatmap.drawnWhenAsked(() -> draw(width, height, centreX, centreY, sigmaX, sigmaY, confidence));
+    }
 
+    private static BufferedImage draw(int width, int height, double centreX, double centreY,
+                                      double sigmaX, double sigmaY, float confidence) {
         BufferedImage heatmap = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -40,7 +44,7 @@ public class HeatmapGenerator {
                 }
             }
         }
-        return new Heatmap(heatmap);
+        return heatmap;
     }
 
     public String getMethod() { return method; }

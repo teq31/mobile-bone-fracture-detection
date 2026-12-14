@@ -16,8 +16,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.nio.file.Path;
+import java.util.logging.Logger;
+
 @Configuration
 public class AnalysisBeansConfig {
+
+    private static final Logger LOGGER = Logger.getLogger(AnalysisBeansConfig.class.getName());
 
     @Bean
     public ConfigurationService configurationService() {
@@ -48,7 +53,15 @@ public class AnalysisBeansConfig {
         ModelRegistry registry = new ModelRegistry();
         // the real model once ml/export_onnx.py has created the file, otherwise the placeholder
         YoloOnnxModel onnx = new YoloOnnxModel(yoloVersion, yoloWeights);
-        DetectionModel yolo = onnx.isAvailable() ? onnx : new YoloModel(yoloVersion, yoloWeights);
+        DetectionModel yolo;
+        if (onnx.isAvailable()) {
+            yolo = onnx;
+            LOGGER.info("detection model: " + Path.of(yoloWeights).toAbsolutePath());
+        } else {
+            yolo = new YoloModel(yoloVersion, yoloWeights);
+            LOGGER.warning("model file not found: " + Path.of(yoloWeights).toAbsolutePath()
+                    + ", using the empty placeholder (no fractures will be found)");
+        }
         yolo.setMain(true);
         registry.register(yolo);
         registry.register(new RfDetrModel(rfDetrVersion, rfDetrWeights, rfDetrBackbone));

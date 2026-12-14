@@ -15,6 +15,7 @@ import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HeatmapGeneratorTest {
@@ -56,6 +57,17 @@ class HeatmapGeneratorTest {
         assertTrue(centre > alpha(image, 55, 40), "centre is stronger than the edge of the box");
         assertTrue(alpha(image, 55, 40) > alpha(image, 180, 90), "the box is stronger than far away");
         assertEquals(0, alpha(image, 199, 0));
+    }
+
+    @Test
+    void heatmapIsDrawnAgainWhenAskedInsteadOfKept() {
+        Heatmap heatmap = generator.generate(xray, new Detection("fracture", 0.9f, new Rectangle(50, 20, 40, 40), null));
+
+        BufferedImage first = (BufferedImage) heatmap.getImage();
+        BufferedImage second = (BufferedImage) heatmap.getImage();
+
+        assertNotSame(first, second);
+        assertEquals(alpha(first, 70, 40), alpha(second, 70, 40));
     }
 
     @Test

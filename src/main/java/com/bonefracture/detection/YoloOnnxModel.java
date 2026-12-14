@@ -49,8 +49,10 @@ public class YoloOnnxModel extends DetectionModel implements AutoCloseable {
         return Files.isRegularFile(modelPath);
     }
 
+    // one image at a time: ONNX Runtime already uses every core for one image,
+    // more at once only wait for the CPU and hold more memory
     @Override
-    public AnalysisResult detect(XRayImage image) {
+    public synchronized AnalysisResult detect(XRayImage image) {
         load();
         Letterbox letterbox = Letterbox.of(read(image), INPUT_SIZE);
         AnalysisResult result = new AnalysisResult(this);
