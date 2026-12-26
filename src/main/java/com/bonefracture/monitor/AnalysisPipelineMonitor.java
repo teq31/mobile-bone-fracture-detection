@@ -3,7 +3,7 @@ package com.bonefracture.monitor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 // MOP monitor for one analysis: the steps must follow
 //   convert validate preprocess+ detect+ save
@@ -16,14 +16,23 @@ public class AnalysisPipelineMonitor extends Monitor {
 
     // the state of one analysis; only the thread running it touches it
     public static final class Trace {
+        private final long id;
         private Phase phase = Phase.START;
         private final List<Step> steps = new ArrayList<>();
 
+        private Trace(long id) {
+            this.id = id;
+        }
+
+        public long id() { return id; }
+
         public List<Step> steps() { return List.copyOf(steps); }
+
+        // "run=<id> " in front of every logged event of this analysis
+        private String tag() { return "run=" + id + " "; }
     }
 
-    private static final Logger LOG = Logger.getLogger(AnalysisPipelineMonitor.class.getName());
-
+    private final AtomicLong runs = new AtomicLong();
     private final AtomicLong aborted = new AtomicLong();
     private volatile String lastViolation;
 
@@ -32,7 +41,7 @@ public class AnalysisPipelineMonitor extends Monitor {
     }
 
     public Trace start() {
-        return new Trace();
+        return new Trace(runs.incrementAndGet());
     }
 
     // false = the step is not allowed here (a violation, counted once per run)
@@ -47,6 +56,7 @@ public class AnalysisPipelineMonitor extends Monitor {
             return false;
         }
         trace.phase = next;
+        observed(trace.tag() + step);
         return true;
     }
 
@@ -55,6 +65,7 @@ public class AnalysisPipelineMonitor extends Monitor {
         if (trace.phase == Phase.CONVERTED) {
             trace.steps.add(Step.VALIDATE);
             trace.phase = Phase.INVALID;
+            observed(trace.tag() + "VALIDATE failed: the image is not valid");
         } else {
             event(trace, Step.VALIDATE);
         }
@@ -63,7 +74,7 @@ public class AnalysisPipelineMonitor extends Monitor {
     // the analysis returned normally
     public void finish(Trace trace) {
         if (trace.phase == Phase.SAVED) {
-            validation();
+            validation(trace.tag() + path(trace));
         } else if (trace.phase != Phase.BROKEN) {
             broken(trace, "analysis ended without SAVE after " + trace.phase.name().toLowerCase());
         }
@@ -73,6 +84,7 @@ public class AnalysisPipelineMonitor extends Monitor {
     public void abort(Trace trace) {
         if (trace.phase != Phase.BROKEN) {
             aborted.incrementAndGet();
+            aborted(trace.tag() + "stopped after " + (trace.steps.isEmpty() ? "START" : path(trace)));
         }
     }
 
@@ -90,8 +102,11 @@ public class AnalysisPipelineMonitor extends Monitor {
     private void broken(Trace trace, String why) {
         trace.phase = Phase.BROKEN;
         lastViolation = why + " (steps: " + trace.steps + ")";
-        violation();
-        LOG.warning("analysis pipeline violated: " + lastViolation);
+        violation(trace.tag() + lastViolation);
+    }
+
+    private static String path(Trace trace) {
+        return trace.steps.stream().map(Step::name).collect(Collectors.joining(">"));
     }
 
     private static Phase next(Phase phase, Step step) {

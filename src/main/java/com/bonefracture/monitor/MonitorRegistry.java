@@ -23,5 +23,6 @@ public final class MonitorRegistry {
 
     public static void reset() {
         MONITORS.values().forEach(Monitor::reset);
+        MonitorEventLog.clear();
     }
 }

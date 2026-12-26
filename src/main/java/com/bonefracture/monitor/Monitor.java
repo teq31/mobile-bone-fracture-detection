@@ -1,5 +1,8 @@
 package com.bonefracture.monitor;
 
+import com.bonefracture.monitor.MonitorEvent.Kind;
+
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicLong;
 
 public abstract class Monitor {
@@ -13,13 +16,36 @@ public abstract class Monitor {
         this.name = name;
     }
 
+    // the actions of the monitor: each one is counted (validations, violations) and logged
+    protected void observed(String detail) {
+        log(Kind.OBSERVED, detail);
+    }
+
     protected void validation() {
+        validation("");
+    }
+
+    protected void validation(String detail) {
         validations.incrementAndGet();
+        log(Kind.VALIDATION, detail);
     }
 
     protected void violation() {
+        violation("");
+    }
+
+    protected void violation(String detail) {
         violations.incrementAndGet();
         state = MonitorState.VIOLATED;
+        log(Kind.VIOLATION, detail);
+    }
+
+    protected void aborted(String detail) {
+        log(Kind.ABORTED, detail);
+    }
+
+    private void log(Kind kind, String detail) {
+        MonitorEventLog.record(new MonitorEvent(Instant.now(), name, kind, detail));
     }
 
     public String getName() {
