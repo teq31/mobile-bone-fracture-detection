@@ -1,4 +1,5 @@
 import '../models/audit_entry.dart';
+import '../models/monitor_event.dart';
 import '../models/monitor_status.dart';
 import '../models/operation_stats.dart';
 import '../models/user.dart';
@@ -26,6 +27,12 @@ class AdminService {
   Future<List<MonitorStatus>> monitors() async {
     final json = await _api.get('/api/admin/monitors') as List<dynamic>;
     return json.map((m) => MonitorStatus.fromJson(m as Map<String, dynamic>)).toList();
+  }
+
+  // newest first
+  Future<List<MonitorEvent>> monitorEvents() async {
+    final json = await _api.get('/api/admin/monitors/events') as List<dynamic>;
+    return json.map((e) => MonitorEvent.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   Future<List<AuditEntry>> audit() async {

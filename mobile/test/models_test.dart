@@ -5,6 +5,7 @@ import 'package:bone_fracture_app/models/app_notification.dart';
 import 'package:bone_fracture_app/models/appointment.dart';
 import 'package:bone_fracture_app/models/audit_entry.dart';
 import 'package:bone_fracture_app/models/doctor.dart';
+import 'package:bone_fracture_app/models/monitor_event.dart';
 import 'package:bone_fracture_app/models/monitor_status.dart';
 import 'package:bone_fracture_app/models/operation_stats.dart';
 import 'package:bone_fracture_app/models/user.dart';
@@ -190,6 +191,24 @@ void main() {
     expect(ok.validations, 12);
     expect(broken.violated, isTrue);
     expect(broken.violations, 1);
+  });
+
+  test('monitor event from /api/admin/monitors/events', () {
+    final violation = MonitorEvent.fromJson({
+      'time': '2027-01-04T10:15:30Z',
+      'monitor': 'analysis-pipeline',
+      'kind': 'VIOLATION',
+      'detail': 'run=3 DETECT not allowed after converted',
+    });
+    final validation = MonitorEvent.fromJson({'time': '2027-01-04T10:15:31Z', 'monitor': 'analysis-access', 'kind': 'VALIDATION', 'detail': ''});
+
+    expect(violation.isViolation, isTrue);
+    expect(violation.isValidation, isFalse);
+    expect(violation.monitor, 'analysis-pipeline');
+    expect(violation.detail, startsWith('run=3'));
+    expect(violation.time.toUtc(), DateTime.utc(2027, 1, 4, 10, 15, 30));
+    expect(validation.isValidation, isTrue);
+    expect(validation.detail, isEmpty);
   });
 
   test('error message from a ProblemDetail body', () {

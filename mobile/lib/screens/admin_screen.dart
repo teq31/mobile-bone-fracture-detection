@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../models/audit_entry.dart';
+import '../models/monitor_event.dart';
 import '../models/monitor_status.dart';
 import '../models/operation_stats.dart';
 import '../models/user.dart';
@@ -324,7 +325,7 @@ class _Monitors extends StatefulWidget {
 }
 
 class _MonitorsState extends State<_Monitors> {
-  Future<List<MonitorStatus>>? _monitors;
+  Future<(List<MonitorStatus>, List<MonitorEvent>)>? _monitors;
 
   @override
   void didChangeDependencies() {
@@ -338,7 +339,12 @@ class _MonitorsState extends State<_Monitors> {
     if (widget.visible && !oldWidget.visible) setState(() => _monitors = _load());
   }
 
-  Future<List<MonitorStatus>> _load() => AppScope.of(context).admin.monitors();
+  Future<(List<MonitorStatus>, List<MonitorEvent>)> _load() async {
+    final admin = AppScope.of(context).admin;
+    final statuses = admin.monitors();
+    final events = admin.monitorEvents();
+    return (await statuses, await events);
+  }
 
   // analysis-pipeline -> Analysis pipeline
   static String _title(String name) {
@@ -346,11 +352,18 @@ class _MonitorsState extends State<_Monitors> {
     return words.isEmpty ? words : words[0].toUpperCase() + words.substring(1);
   }
 
+  static IconData _eventIcon(MonitorEvent event) {
+    if (event.isViolation) return Icons.error_outline;
+    if (event.isValidation) return Icons.check_circle_outline;
+    if (event.kind == 'ABORTED') return Icons.stop_circle_outlined;
+    return Icons.arrow_right;
+  }
+
   @override
   Widget build(BuildContext context) {
     final monitors = _monitors;
     if (monitors == null) return const SizedBox.shrink();
-    return FutureBuilder<List<MonitorStatus>>(
+    return FutureBuilder<(List<MonitorStatus>, List<MonitorEvent>)>(
       future: monitors,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -363,7 +376,7 @@ class _MonitorsState extends State<_Monitors> {
             onRetry: () => setState(() => _monitors = _load()),
           );
         }
-        final list = snapshot.data!;
+        final (list, events) = snapshot.data!;
         if (list.isEmpty) {
           return const MessageView(icon: Icons.monitor_heart, message: 'No monitors on the server');
         }
@@ -374,22 +387,38 @@ class _MonitorsState extends State<_Monitors> {
             setState(() => _monitors = reload);
             await reload;
           },
-          child: ListView.separated(
-            itemCount: list.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final m = list[index];
-              return ListTile(
-                leading: Icon(
-                  m.violated ? Icons.error_outline : Icons.check_circle_outline,
-                  color: m.violated ? colors.error : Colors.green,
+          child: ListView(
+            children: [
+              for (final m in list) ...[
+                ListTile(
+                  leading: Icon(
+                    m.violated ? Icons.error_outline : Icons.check_circle_outline,
+                    color: m.violated ? colors.error : Colors.green,
+                  ),
+                  title: Text(_title(m.name)),
+                  subtitle: Text('${m.validations} correct · ${m.violations} violations'),
+                  trailing: Text(m.violated ? 'VIOLATED' : 'OK',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: m.violated ? colors.error : Colors.green)),
                 ),
-                title: Text(_title(m.name)),
-                subtitle: Text('${m.validations} correct · ${m.violations} violations'),
-                trailing: Text(m.violated ? 'VIOLATED' : 'OK',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: m.violated ? colors.error : Colors.green)),
-              );
-            },
+                const Divider(height: 1),
+              ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text('Last events (also in the server log as [MOP])',
+                    style: Theme.of(context).textTheme.titleSmall),
+              ),
+              if (events.isEmpty)
+                const ListTile(title: Text('No events yet: run an analysis and pull to refresh')),
+              for (final e in events)
+                ListTile(
+                  dense: true,
+                  leading: Icon(_eventIcon(e),
+                      color: e.isViolation ? colors.error : (e.isValidation ? Colors.green : null)),
+                  title: Text('${e.kind} · ${e.detail}',
+                      style: TextStyle(color: e.isViolation ? colors.error : null)),
+                  subtitle: Text('${e.monitor} · ${formatDateTime(e.time)}'),
+                ),
+            ],
           ),
         );
       },
