@@ -2,7 +2,7 @@ package com.bonefracture.api;
 
 import com.bonefracture.api.dto.PracticeDtos.AttemptRequest;
 import com.bonefracture.api.dto.PracticeDtos.AttemptResponse;
-import com.bonefracture.api.dto.PracticeDtos.AttemptsResponse;
+import com.bonefracture.api.dto.PracticeDtos.ProgressResponse;
 import com.bonefracture.api.dto.PracticeDtos.CaseResponse;
 import com.bonefracture.persistence.PracticeAttemptEntity;
 import com.bonefracture.practice.PracticeService;
@@ -44,14 +44,14 @@ public class PracticeController {
 
     @GetMapping("/{caseId}/image")
     @RequiresRole(Role.STUDENT)
-    public ResponseEntity<byte[]> image(@PathVariable String caseId) {
+    public ResponseEntity<byte[]> image(@PathVariable Long caseId) {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(practiceService.readImage(caseId));
     }
 
     @PostMapping("/{caseId}/attempts")
     @ResponseStatus(HttpStatus.CREATED)
     @RequiresRole(Role.STUDENT)
-    public AttemptResponse attempt(@AuthenticationPrincipal Jwt jwt, @PathVariable String caseId,
+    public AttemptResponse attempt(@AuthenticationPrincipal Jwt jwt, @PathVariable Long caseId,
                                    @RequestBody AttemptRequest request) {
         PracticeAttemptEntity attempt = practiceService.attempt(userId(jwt), caseId, request.toMark());
         return AttemptResponse.from(attempt, practiceService.getCase(caseId));
@@ -59,8 +59,8 @@ public class PracticeController {
 
     @GetMapping("/attempts")
     @RequiresRole(Role.STUDENT)
-    public AttemptsResponse attempts(@AuthenticationPrincipal Jwt jwt) {
-        return AttemptsResponse.from(practiceService.history(userId(jwt)));
+    public ProgressResponse attempts(@AuthenticationPrincipal Jwt jwt) {
+        return ProgressResponse.from(practiceService.history(userId(jwt)));
     }
 
     private Long userId(Jwt jwt) {

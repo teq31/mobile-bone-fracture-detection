@@ -29,24 +29,24 @@ class PracticeCaseCatalogTest {
         assertFalse(catalog.all().isEmpty());
         for (PracticeCase practiceCase : catalog.all()) {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(catalog.readImage(practiceCase)));
-            assertEquals(image.getWidth(), practiceCase.width(), practiceCase.id());
-            assertEquals(image.getHeight(), practiceCase.height(), practiceCase.id());
+            assertEquals(image.getWidth(), practiceCase.width(), "case " + practiceCase.id());
+            assertEquals(image.getHeight(), practiceCase.height(), "case " + practiceCase.id());
             Rectangle bounds = new Rectangle(0, 0, image.getWidth(), image.getHeight());
             for (Rectangle fracture : practiceCase.fractures()) {
-                assertTrue(bounds.contains(fracture), practiceCase.id());
+                assertTrue(bounds.contains(fracture), "case " + practiceCase.id());
             }
         }
     }
 
     @Test
     void idsAreUnique() {
-        Set<String> ids = new HashSet<>();
-        catalog.all().forEach(practiceCase -> assertTrue(ids.add(practiceCase.id()), practiceCase.id()));
+        Set<Long> ids = new HashSet<>();
+        catalog.all().forEach(practiceCase -> assertTrue(ids.add(practiceCase.id()), "case " + practiceCase.id()));
     }
 
     @Test
     void unknownCaseIsReported() {
-        assertEquals("wrist-1", catalog.get("wrist-1").id());
-        assertThrows(PracticeCaseNotFoundException.class, () -> catalog.get("missing"));
+        assertEquals(1L, catalog.get(1L).id());
+        assertThrows(PracticeCaseNotFoundException.class, () -> catalog.get(999L));
     }
 }

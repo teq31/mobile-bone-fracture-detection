@@ -1,7 +1,7 @@
 # Practice for students
 
 A student gets an X-ray, draws a box where they think the fracture is (or answers "no fracture") and
-sees the score next to the correct box. The endpoints are in [backend-api.md](../api/backend-api.md).
+sees the score next to the correct box. The endpoints are in [practice-api.md](../api/practice-api.md).
 
 | Class | Role |
 |---|---|

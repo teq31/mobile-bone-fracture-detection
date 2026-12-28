@@ -8,10 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.awt.Rectangle;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 
 /**
  * SOA: implementation of PracticeService.
@@ -34,30 +33,31 @@ public class PracticeServiceImpl implements PracticeService {
     @Override
     @Transactional(readOnly = true)
     public PracticeCase next(Long studentId) {
-        Map<String, Long> tries = history(studentId).stream()
-                .collect(Collectors.groupingBy(PracticeAttemptEntity::getCaseId, Collectors.counting()));
-        long fewest = catalog.all().stream()
-                .mapToLong(practiceCase -> tries.getOrDefault(practiceCase.id(), 0L))
-                .min()
-                .orElseThrow(() -> new IllegalStateException("There are no practice cases"));
-        List<PracticeCase> candidates = catalog.all().stream()
-                .filter(practiceCase -> tries.getOrDefault(practiceCase.id(), 0L) == fewest)
+        // newest first, so the first position of a case is its latest answer
+        List<Long> answered = history(studentId).stream().map(PracticeAttemptEntity::getCaseId).toList();
+        List<PracticeCase> unanswered = catalog.all().stream()
+                .filter(practiceCase -> !answered.contains(practiceCase.id()))
                 .toList();
-        return candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+        if (!unanswered.isEmpty()) {
+            return unanswered.get(ThreadLocalRandom.current().nextInt(unanswered.size()));
+        }
+        return catalog.all().stream()
+                .max(Comparator.comparingInt(practiceCase -> answered.indexOf(practiceCase.id())))
+                .orElseThrow(() -> new PracticeCaseNotFoundException("There are no practice cases"));
     }
 
     @Override
-    public PracticeCase getCase(String caseId) {
+    public PracticeCase getCase(Long caseId) {
         return catalog.get(caseId);
     }
 
     @Override
-    public byte[] readImage(String caseId) {
+    public byte[] readImage(Long caseId) {
         return catalog.readImage(catalog.get(caseId));
     }
 
     @Override
-    public PracticeAttemptEntity attempt(Long studentId, String caseId, Rectangle mark) {
+    public PracticeAttemptEntity attempt(Long studentId, Long caseId, Rectangle mark) {
         PracticeAttempt attempt = new PracticeAttempt(catalog.get(caseId), mark);
         UserEntity student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown user " + studentId));

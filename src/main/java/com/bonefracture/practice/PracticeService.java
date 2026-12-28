@@ -10,15 +10,15 @@ import java.util.List;
  */
 public interface PracticeService {
 
-    /** One of the cases this student tried the fewest times, so every case comes before one repeats. */
+    /** A case the student has not answered yet, or the one answered longest ago when all are done. */
     PracticeCase next(Long studentId);
 
-    PracticeCase getCase(String caseId);
+    PracticeCase getCase(Long caseId);
 
-    byte[] readImage(String caseId);
+    byte[] readImage(Long caseId);
 
     /** Scores the answer and saves it. mark is null when the student says there is no fracture. */
-    PracticeAttemptEntity attempt(Long studentId, String caseId, Rectangle mark);
+    PracticeAttemptEntity attempt(Long studentId, Long caseId, Rectangle mark);
 
     /** Newest first. */
     List<PracticeAttemptEntity> history(Long studentId);

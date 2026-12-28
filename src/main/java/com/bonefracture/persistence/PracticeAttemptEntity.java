@@ -14,7 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.awt.Rectangle;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * Database table for the practice answers of the students.
@@ -32,7 +32,7 @@ public class PracticeAttemptEntity {
     private UserEntity student;
 
     @Column(nullable = false)
-    private String caseId;
+    private Long caseId;
 
     /** The student's box; all four are null when the answer was "no fracture". */
     private Integer boxX;
@@ -48,7 +48,7 @@ public class PracticeAttemptEntity {
     private Verdict verdict;
 
     @Column(nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     protected PracticeAttemptEntity() {
         // required by JPA
@@ -77,7 +77,7 @@ public class PracticeAttemptEntity {
         return student;
     }
 
-    public String getCaseId() {
+    public Long getCaseId() {
         return caseId;
     }
 
@@ -94,7 +94,7 @@ public class PracticeAttemptEntity {
         return verdict;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 }

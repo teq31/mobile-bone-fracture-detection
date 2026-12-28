@@ -3,7 +3,7 @@ package com.bonefracture.practice;
 import com.bonefracture.detection.composite.DetectionGroup;
 
 import java.awt.Rectangle;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * One answer of a student for a practice case: the box drawn around the fracture, or null for
@@ -14,13 +14,13 @@ public class PracticeAttempt {
     private final PracticeCase practiceCase;
     private final Rectangle studentMark;
     private final float overlap;
-    private final LocalDateTime date;
+    private final Instant date;
 
     public PracticeAttempt(PracticeCase practiceCase, Rectangle studentMark) {
         this.practiceCase = practiceCase;
         this.studentMark = studentMark == null ? null : insideImage(practiceCase, studentMark);
         this.overlap = score();
-        this.date = LocalDateTime.now();
+        this.date = Instant.now();
     }
 
     private static Rectangle insideImage(PracticeCase practiceCase, Rectangle mark) {
@@ -50,5 +50,5 @@ public class PracticeAttempt {
 
     public Verdict getVerdict() { return Verdict.forOverlap(overlap); }
 
-    public LocalDateTime getDate() { return date; }
+    public Instant getDate() { return date; }
 }

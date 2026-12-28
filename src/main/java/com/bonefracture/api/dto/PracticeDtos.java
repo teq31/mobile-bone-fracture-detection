@@ -7,11 +7,11 @@ import com.bonefracture.practice.Verdict;
 import com.bonefracture.xray.BodyPart;
 
 import java.awt.Rectangle;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 /**
- * Request and response bodies of /api/practice. Boxes are in the pixels of the original image.
+ * Request and response bodies of /api/practice (docs/api/practice-api.md). Boxes are in the pixels of the original image.
  */
 public final class PracticeDtos {
 
@@ -19,59 +19,54 @@ public final class PracticeDtos {
     }
 
     /** A case to solve. It must never contain the answer. */
-    public record CaseResponse(String caseId, BodyPart bodyPart, String imageUrl, int width, int height) {
+    public record CaseResponse(Long caseId, BodyPart bodyPart, String imageUrl) {
 
         public static CaseResponse from(PracticeCase practiceCase) {
             return new CaseResponse(practiceCase.id(), practiceCase.bodyPart(),
-                    "/api/practice/" + practiceCase.id() + "/image", practiceCase.width(), practiceCase.height());
+                    "/api/practice/" + practiceCase.id() + "/image");
         }
     }
 
     /** Either a box or noFracture = true, never both. */
-    public record AttemptRequest(boolean noFracture, BoundingBoxDto box) {
+    public record AttemptRequest(boolean noFracture, BoundingBoxDto boundingBox) {
 
         /** The box of the student, or null for "no fracture". */
         public Rectangle toMark() {
-            if (noFracture == (box != null)) {
-                throw new IllegalArgumentException("send either a box or noFracture = true");
+            if (noFracture == (boundingBox != null)) {
+                throw new IllegalArgumentException("send either a boundingBox or noFracture = true");
             }
-            return box == null ? null : new Rectangle(box.x(), box.y(), box.width(), box.height());
+            return boundingBox == null ? null
+                    : new Rectangle(boundingBox.x(), boundingBox.y(), boundingBox.width(), boundingBox.height());
         }
     }
 
-    public record AttemptResponse(Long attemptId, String caseId, float iou, Verdict verdict,
-                                  BoundingBoxDto studentBox, List<BoundingBoxDto> correctBoxes,
-                                  LocalDateTime createdAt) {
+    public record AttemptResponse(Long attemptId, Long caseId, float iou, Verdict verdict, boolean fractureExpected,
+                                  List<BoundingBoxDto> expected, BoundingBoxDto studentBox) {
 
         public static AttemptResponse from(PracticeAttemptEntity attempt, PracticeCase practiceCase) {
             return new AttemptResponse(attempt.getId(), attempt.getCaseId(), attempt.getOverlap(),
-                    attempt.getVerdict(), toBox(attempt.getStudentMark()),
-                    practiceCase.fractures().stream().map(PracticeDtos::toBox).toList(), attempt.getCreatedAt());
+                    attempt.getVerdict(), !practiceCase.fractures().isEmpty(),
+                    practiceCase.fractures().stream().map(PracticeDtos::toBox).toList(),
+                    toBox(attempt.getStudentMark()));
         }
     }
 
-    public record AttemptItem(Long attemptId, String caseId, float iou, Verdict verdict,
-                              BoundingBoxDto studentBox, LocalDateTime createdAt) {
+    public record AttemptItem(Long attemptId, Long caseId, Verdict verdict, float iou, Instant createdAt) {
 
         static AttemptItem from(PracticeAttemptEntity attempt) {
-            return new AttemptItem(attempt.getId(), attempt.getCaseId(), attempt.getOverlap(),
-                    attempt.getVerdict(), toBox(attempt.getStudentMark()), attempt.getCreatedAt());
+            return new AttemptItem(attempt.getId(), attempt.getCaseId(), attempt.getVerdict(),
+                    attempt.getOverlap(), attempt.getCreatedAt());
         }
     }
 
     /** averageIou is 0 when there are no attempts yet. */
-    public record AttemptsResponse(int totalAttempts, double averageIou, long correct, long close, long wrong,
-                                   List<AttemptItem> items) {
+    public record ProgressResponse(int total, long correct, double averageIou, List<AttemptItem> attempts) {
 
-        public static AttemptsResponse from(List<PracticeAttemptEntity> attempts) {
+        public static ProgressResponse from(List<PracticeAttemptEntity> attempts) {
             double average = attempts.stream().mapToDouble(PracticeAttemptEntity::getOverlap).average().orElse(0);
-            return new AttemptsResponse(attempts.size(), average, count(attempts, Verdict.CORRECT),
-                    count(attempts, Verdict.CLOSE), count(attempts, Verdict.WRONG),
+            long correct = attempts.stream().filter(attempt -> attempt.getVerdict() == Verdict.CORRECT).count();
+            return new ProgressResponse(attempts.size(), correct, average,
                     attempts.stream().map(AttemptItem::from).toList());
-        }
-
-        private static long count(List<PracticeAttemptEntity> attempts, Verdict verdict) {
-            return attempts.stream().filter(attempt -> attempt.getVerdict() == verdict).count();
         }
     }
 

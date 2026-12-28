@@ -127,50 +127,7 @@ or a reminder is sent; they go to the patient.
 
 ## Practice (students only)
 
-A student looks for the fracture on an X-ray and gets a score. Any other role gets `403`.
-Boxes are in the pixels of the **original image** (`width` x `height` from `next`), not of the screen.
-
-| Endpoint | Result |
-|---|---|
-| `GET /api/practice/next` | `200`, one of the cases this student tried the fewest times, without the answer |
-| `GET /api/practice/{caseId}/image` | `200`, the PNG (needs the token, like every endpoint) |
-| `POST /api/practice/{caseId}/attempts` | `201`, the score and the correct boxes; the attempt is saved |
-| `GET /api/practice/attempts` | `200`, the statistics and the student's attempts, newest first |
-
-`GET /api/practice/next`:
-
-```json
-{ "caseId": "wrist-1", "bodyPart": "WRIST", "imageUrl": "/api/practice/wrist-1/image", "width": 604, "height": 1098 }
-```
-
-`POST /api/practice/{caseId}/attempts` takes a box **or** "no fracture", never both:
-
-```json
-{ "box": { "x": 180, "y": 650, "width": 130, "height": 130 } }
-```
-```json
-{ "noFracture": true }
-```
-
-`201 Created` (`studentBox` is `null` for "no fracture"; `correctBoxes` is empty when there is no fracture):
-
-```json
-{ "attemptId": 1, "caseId": "wrist-1", "iou": 0.7654263, "verdict": "CORRECT",
-  "studentBox": { "x": 180, "y": 650, "width": 130, "height": 130 },
-  "correctBoxes": [ { "x": 165, "y": 642, "width": 140, "height": 147 } ],
-  "createdAt": "2026-12-28T14:50:31.71533" }
-```
-
-`verdict`: `CORRECT` (IoU >= 0.5), `CLOSE` (0.3 <= IoU < 0.5), `WRONG` (IoU < 0.3).
-A box that goes over the edge is cut at the edge; `400` if it is outside the image or has no area.
-
-`GET /api/practice/attempts` (`averageIou` is 0 when there are no attempts):
-
-```json
-{ "totalAttempts": 2, "averageIou": 0.38, "correct": 1, "close": 0, "wrong": 1,
-  "items": [ { "attemptId": 2, "caseId": "wrist-2", "iou": 0.0, "verdict": "WRONG", "studentBox": null,
-               "createdAt": "2026-12-28T14:50:31.751542" } ] }
-```
+`/api/practice/*` is described in [practice-api.md](practice-api.md), the contract agreed with the app.
 
 ---
 

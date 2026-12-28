@@ -7,6 +7,9 @@
    GitHub and, without making changes, tell me the situation and the plan of attack."
 2. "Let's do everything now (everything with the deadline until January 2)."
 
+3. *(after the GitHub login)* "OK, done." The AI then compared the API with the app's contract in pull request #34 and
+   changed the backend to match it.
+
 **What the AI did:** wrote the tests first, then the practice API, the SonarCloud step in the CI and this
 documentation; ran the whole test suite and called the API over HTTP on the built jar.
 

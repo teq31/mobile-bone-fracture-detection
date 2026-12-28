@@ -36,11 +36,11 @@ public class PracticeCaseCatalog {
         return cases;
     }
 
-    public PracticeCase get(String caseId) {
+    public PracticeCase get(Long caseId) {
         return cases.stream()
                 .filter(practiceCase -> practiceCase.id().equals(caseId))
                 .findFirst()
-                .orElseThrow(() -> new PracticeCaseNotFoundException(caseId));
+                .orElseThrow(() -> new PracticeCaseNotFoundException("Practice case not found: " + caseId));
     }
 
     public byte[] readImage(PracticeCase practiceCase) {
@@ -54,7 +54,7 @@ public class PracticeCaseCatalog {
     private record BoxJson(int x, int y, int width, int height) {
     }
 
-    private record CaseJson(String id, String image, BodyPart bodyPart, int width, int height,
+    private record CaseJson(Long id, String image, BodyPart bodyPart, int width, int height,
                             List<BoxJson> fractures) {
 
         PracticeCase toCase() {

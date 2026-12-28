@@ -17,7 +17,7 @@ class PracticeAttemptTest {
     private static final Rectangle FRACTURE = new Rectangle(100, 100, 100, 100);
 
     private static PracticeCase caseWith(Rectangle... fractures) {
-        return new PracticeCase("case", "case.png", BodyPart.WRIST, 400, 400, List.of(fractures));
+        return new PracticeCase(1L, "case.png", BodyPart.WRIST, 400, 400, List.of(fractures));
     }
 
     private static PracticeAttempt attempt(Rectangle mark) {
