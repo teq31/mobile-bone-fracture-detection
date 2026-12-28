@@ -52,6 +52,16 @@ public class AppointmentEntity {
         this.status = AppointmentStatus.REQUESTED;
     }
 
+    /** True if this user is the doctor of the appointment. */
+    public boolean isDoctor(Long userId) {
+        return doctor.getId().equals(userId);
+    }
+
+    /** True if this user is the doctor or the patient of the appointment. */
+    public boolean isParticipant(Long userId) {
+        return isDoctor(userId) || patient.getId().equals(userId);
+    }
+
     public Long getId() {
         return id;
     }
