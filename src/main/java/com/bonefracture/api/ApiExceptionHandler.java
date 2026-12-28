@@ -5,6 +5,7 @@ import com.bonefracture.auth.InvalidCredentialsException;
 import com.bonefracture.booking.AppointmentNotFoundException;
 import com.bonefracture.booking.NotAllowedException;
 import com.bonefracture.booking.NotificationNotFoundException;
+import com.bonefracture.practice.PracticeCaseNotFoundException;
 import com.bonefracture.security.AccessDeniedException;
 import com.bonefracture.security.TooManyLoginAttemptsException;
 import com.bonefracture.user.UserNotFoundException;
@@ -21,7 +22,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 public class ApiExceptionHandler {
 
     @ExceptionHandler({AppointmentNotFoundException.class, NotificationNotFoundException.class,
-            UserNotFoundException.class})
+            UserNotFoundException.class, PracticeCaseNotFoundException.class})
     public ProblemDetail notFound(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
