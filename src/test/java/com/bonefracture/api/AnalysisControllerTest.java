@@ -143,6 +143,9 @@ class AnalysisControllerTest {
         mockMvc.perform(get("/api/analyses/" + id + "/comparison").header("Authorization", bearer(doctor)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalModels").exists())
-                .andExpect(jsonPath("$.findings").exists());
+                .andExpect(jsonPath("$.findings").exists())
+                .andExpect(jsonPath("$.models").isArray())
+                .andExpect(jsonPath("$.models[0].name").isString())
+                .andExpect(jsonPath("$.models[0].detections").isArray());
     }
 }
