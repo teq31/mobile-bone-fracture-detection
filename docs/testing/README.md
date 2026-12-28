@@ -82,6 +82,7 @@ with a chosen EXIF orientation, like the photos a phone sends.
 - `backend-ci.yml` runs `mvn clean verify` on every pull request to `main` and
   every push to `main`. It keeps the JaCoCo HTML report as the
   `coverage-report` artifact for 14 days.
+- The same workflow sends the code and the coverage of `main` to SonarCloud, see [sonar.md](sonar.md).
 - `mobile-ci.yml` runs `flutter analyze` and `flutter test` and builds an APK.
 
 Since the component is above 80%, the temporary `-Djacoco.haltOnFailure=false`

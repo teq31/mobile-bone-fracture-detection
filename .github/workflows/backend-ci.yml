@@ -21,10 +21,14 @@ jobs:
     name: mvn clean test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
 
     steps:
       - name: Check out the code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # Sonar needs the history to tell new code from old code
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -38,6 +42,15 @@ jobs:
       # then remove -Djacoco.haltOnFailure=false so a drop under 80% fails the build.
       - name: Run the tests and measure coverage
         run: mvn -B clean verify -Djacoco.haltOnFailure=false
+
+      # Only on main, and only once the SONAR_TOKEN secret exists (docs/testing/sonar.md).
+      # continue-on-error: a problem at SonarCloud must not stop the image and the deploy.
+      - name: Send the code and the coverage to SonarCloud
+        if: github.event_name == 'push' && env.HAS_SONAR_TOKEN == 'true'
+        continue-on-error: true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: mvn -B sonar:sonar
 
       - name: Keep the coverage report
         if: always()
