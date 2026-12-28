@@ -118,12 +118,49 @@ class ComparisonFinding {
       );
 }
 
+// one detection of one model in the comparison (the box can be missing)
+class ModelDetection {
+  final String label;
+  final double confidence;
+  final BoundingBox? box;
+
+  const ModelDetection({required this.label, required this.confidence, required this.box});
+
+  factory ModelDetection.fromJson(Map<String, dynamic> json) => ModelDetection(
+        label: json['label'] as String? ?? 'fracture',
+        confidence: (json['confidence'] as num? ?? 0).toDouble(),
+        box: json['boundingBox'] == null ? null : BoundingBox.fromJson(json['boundingBox'] as Map<String, dynamic>),
+      );
+}
+
+// what one model found on its own; the server sends the models in the same order every time,
+// so a model keeps its colour
+class ModelResult {
+  final String name;
+  final List<ModelDetection> detections;
+
+  const ModelResult({required this.name, required this.detections});
+
+  factory ModelResult.fromJson(Map<String, dynamic> json) => ModelResult(
+        name: json['name'] as String? ?? '',
+        detections: (json['detections'] as List<dynamic>? ?? [])
+            .map((d) => ModelDetection.fromJson(d as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
 class Comparison {
   final String analysisId;
   final int totalModels;
   final List<ComparisonFinding> findings;
+  final List<ModelResult> models;
 
-  const Comparison({required this.analysisId, required this.totalModels, required this.findings});
+  const Comparison({
+    required this.analysisId,
+    required this.totalModels,
+    required this.findings,
+    this.models = const [],
+  });
 
   // the server doesn't send the id back, so we pass the one we asked for
   factory Comparison.fromJson(Map<String, dynamic> json, {required String analysisId}) => Comparison(
@@ -131,6 +168,9 @@ class Comparison {
         totalModels: (json['totalModels'] as num? ?? 0).toInt(),
         findings: (json['findings'] as List<dynamic>? ?? [])
             .map((f) => ComparisonFinding.fromJson(f as Map<String, dynamic>))
+            .toList(),
+        models: (json['models'] as List<dynamic>? ?? [])
+            .map((m) => ModelResult.fromJson(m as Map<String, dynamic>))
             .toList(),
       );
 }

@@ -61,6 +61,34 @@ void main() {
     expect(analysis.highestConfidence, 0);
   });
 
+  test('comparison with the detections of each model', () {
+    final comparison = Comparison.fromJson({
+      'totalModels': 2,
+      'findings': [],
+      'models': [
+        {
+          'name': 'YOLO',
+          'detections': [
+            {'label': 'fracture', 'confidence': 0.9, 'boundingBox': {'x': 10, 'y': 10, 'width': 50, 'height': 50}},
+            {'label': 'fracture', 'confidence': 0.3, 'boundingBox': null}
+          ]
+        },
+        {'name': 'RF-DETR', 'detections': []}
+      ]
+    }, analysisId: '7');
+
+    expect(comparison.models.map((m) => m.name), ['YOLO', 'RF-DETR']);
+    expect(comparison.models.first.detections.first.box?.width, 50);
+    expect(comparison.models.first.detections.last.box, isNull);
+    expect(comparison.models.last.detections, isEmpty);
+  });
+
+  test('comparison from an older server without models', () {
+    final comparison = Comparison.fromJson({'totalModels': 1, 'findings': []}, analysisId: '8');
+
+    expect(comparison.models, isEmpty);
+  });
+
   test('comparison for a doctor (the server does not send the id back)', () {
     final comparison = Comparison.fromJson({
       'totalModels': 2,
