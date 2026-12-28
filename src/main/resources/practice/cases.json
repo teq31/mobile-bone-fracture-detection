@@ -1,0 +1,10 @@
+[
+  { "id": 1, "image": "wrist-1.png", "bodyPart": "WRIST", "width": 604, "height": 1098,
+    "fractures": [ { "x": 165, "y": 642, "width": 140, "height": 147 } ] },
+  { "id": 2, "image": "wrist-2.png", "bodyPart": "WRIST", "width": 696, "height": 1302,
+    "fractures": [ { "x": 299, "y": 714, "width": 141, "height": 100 } ] },
+  { "id": 3, "image": "wrist-3.png", "bodyPart": "WRIST", "width": 622, "height": 1308,
+    "fractures": [ { "x": 178, "y": 433, "width": 246, "height": 133 } ] },
+  { "id": 4, "image": "wrist-4.png", "bodyPart": "WRIST", "width": 400, "height": 1154,
+    "fractures": [ { "x": 186, "y": 543, "width": 113, "height": 77 } ] }
+]

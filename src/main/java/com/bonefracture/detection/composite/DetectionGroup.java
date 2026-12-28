@@ -115,7 +115,7 @@ public class DetectionGroup implements DetectionComponent {
         return AgreementLevel.PARTIAL;
     }
 
-    private float intersectionOverUnion(Rectangle a, Rectangle b) {
+    public static float intersectionOverUnion(Rectangle a, Rectangle b) {
         if (a == null || b == null) {
             return 0;
         }

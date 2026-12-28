@@ -18,7 +18,7 @@ Spring Boot backend (Federica). The analysis endpoints are described in `api-con
 | 400 | invalid data (missing field, bad email, password shorter than 8, chosen user is not a doctor) |
 | 401 | missing / invalid / expired token, or wrong email or password at login |
 | 403 | logged in, but not allowed (wrong role, or not your appointment / notification) |
-| 404 | appointment or notification does not exist |
+| 404 | appointment, notification or practice case does not exist |
 | 409 | email already used, or the action is not allowed in the appointment's current state |
 
 ---
@@ -122,6 +122,12 @@ or a reminder is sent; they go to the patient.
 |---|---|---|
 | `GET /api/notifications` | any user | `200`, the user's notifications, newest first |
 | `POST /api/notifications/{id}/read` | the recipient | `200`, the notification with `read: true` |
+
+---
+
+## Practice (students only)
+
+`/api/practice/*` is described in [practice-api.md](practice-api.md), the contract agreed with the app.
 
 ---
 
