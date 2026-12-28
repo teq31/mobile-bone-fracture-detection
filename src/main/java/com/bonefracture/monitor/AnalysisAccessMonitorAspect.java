@@ -6,13 +6,18 @@ import org.aspectj.lang.annotation.AfterReturning;
 import org.aspectj.lang.annotation.AfterThrowing;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
+import com.bonefracture.audit.AuditLoggingAspect;
+import org.aspectj.lang.Aspects;
+
 
 import java.util.NoSuchElementException;
 
 @Aspect
 public class AnalysisAccessMonitorAspect {
 
-    private static final AnalysisAccessMonitor MONITOR = new AnalysisAccessMonitor(new AuditLog());
+       private static final AnalysisAccessMonitor MONITOR =
+            new AnalysisAccessMonitor(Aspects.aspectOf(AuditLoggingAspect.class).getAuditLog());
+
 
     @Pointcut("execution(* com.bonefracture.analysis.AnalysisStorageService.get(..)) && args(userId, analysisId)")
     public void analysisAccess(Long userId, Long analysisId) {
