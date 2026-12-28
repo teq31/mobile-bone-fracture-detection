@@ -53,31 +53,23 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
 
     @Override
     public AppointmentEntity confirm(Long appointmentId, Long userId) {
-        AppointmentEntity entity = findAppointment(appointmentId);
-        requireDoctor(entity, userId);
-        return apply(entity, appointmentService::confirm);
+        return apply(findAsDoctor(appointmentId, userId), appointmentService::confirm);
     }
 
     @Override
     public AppointmentEntity cancel(Long appointmentId, Long userId) {
-        AppointmentEntity entity = findAppointment(appointmentId);
-        requireParticipant(entity, userId);
-        return apply(entity, appointmentService::cancel);
+        return apply(findAsParticipant(appointmentId, userId), appointmentService::cancel);
     }
 
     @Override
     public AppointmentEntity sendReminder(Long appointmentId, Long userId) {
-        AppointmentEntity entity = findAppointment(appointmentId);
-        requireDoctor(entity, userId);
-        return apply(entity, appointmentService::sendReminder);
+        return apply(findAsDoctor(appointmentId, userId), appointmentService::sendReminder);
     }
 
     @Override
     @Transactional(readOnly = true)
     public AppointmentEntity get(Long appointmentId, Long userId) {
-        AppointmentEntity entity = findAppointment(appointmentId);
-        requireParticipant(entity, userId);
-        return entity;
+        return findAsParticipant(appointmentId, userId);
     }
 
     @Override
@@ -104,16 +96,20 @@ public class AppointmentBookingServiceImpl implements AppointmentBookingService 
         return entity;
     }
 
-    private void requireDoctor(AppointmentEntity entity, Long userId) {
-        if (!entity.getDoctor().getId().equals(userId)) {
+    private AppointmentEntity findAsDoctor(Long appointmentId, Long userId) {
+        AppointmentEntity entity = findAppointment(appointmentId);
+        if (!entity.isDoctor(userId)) {
             throw new NotAllowedException("Only the doctor of this appointment can do this");
         }
+        return entity;
     }
 
-    private void requireParticipant(AppointmentEntity entity, Long userId) {
-        if (!entity.getDoctor().getId().equals(userId) && !entity.getPatient().getId().equals(userId)) {
+    private AppointmentEntity findAsParticipant(Long appointmentId, Long userId) {
+        AppointmentEntity entity = findAppointment(appointmentId);
+        if (!entity.isParticipant(userId)) {
             throw new NotAllowedException("This appointment belongs to other users");
         }
+        return entity;
     }
 
     private AppointmentEntity findAppointment(Long appointmentId) {
