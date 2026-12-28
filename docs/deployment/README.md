@@ -53,6 +53,24 @@ the secrets, logs in to ghcr.io, runs `docker compose pull` and
 `http://<host>:8080/actuator/health` answers `UP` from outside the server (for
 example from a phone on mobile data).
 
+## Logs
+
+The backend logs are kept across restarts by the Docker json-file driver with
+rotation (`max-size: 10m`, `max-file: 5` in `docker-compose.prod.yml`), so a
+restart or a crash does not lose them, and they cannot fill the disk.
+
+Follow the logs on the server:
+
+```
+docker compose -f docker-compose.prod.yml logs -f backend
+```
+
+Only the MOP monitor lines (analysis pipeline and analysis access):
+
+```
+docker compose -f docker-compose.prod.yml logs -f backend | grep MOP
+```
+
 ## Still to do
 
 - HTTPS in front of the app (reverse proxy such as Caddy with Let's Encrypt) is
