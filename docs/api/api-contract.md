@@ -75,7 +75,8 @@ List past analyses for the current user.
 ## GET /api/analyses/{id}/comparison
 
 Doctor only. Run every registered model on the same X-ray and return the
-per-finding agreement (backed by `ModelComparisonService`).
+per-finding agreement (backed by `ModelComparisonService`) and what each model
+found on its own.
 
 ### Response `200 OK`
 
@@ -92,9 +93,23 @@ per-finding agreement (backed by `ModelComparisonService`).
       "agreementCount": 2,
       "models": ["YOLO", "RF-DETR"]
     }
+  ],
+  "models": [
+    {
+      "name": "YOLO",
+      "detections": [
+        { "label": "fracture", "confidence": 0.84, "boundingBox": { "x": 0, "y": 0, "width": 0, "height": 0 } }
+      ]
+    },
+    { "name": "RF-DETR", "detections": [] }
   ]
 }
 ```
+
+- `findings`: one entry per fracture, with the models that agree on it (Composite).
+- `models`: every registered model, always in registration order, with its own boxes (a box can be
+  `null`). The app gives each model a colour by its place in this list (blue, orange, green, purple,
+  cyan, yellow) and draws its boxes in that colour, with a legend to hide or show each model.
 
 ### Errors
 
