@@ -16,13 +16,17 @@ public class AnalysisAccessMonitor extends Monitor {
     }
 
     public void recordAllowed(Long requesterId, Long analysisId) {
-        validation();
+        validation(detail(requesterId, analysisId));
     }
 
     public void recordDenied(Long requesterId, Long analysisId) {
-        violation();
+        violation(detail(requesterId, analysisId));
         auditLog.record(new AuditEntry(Instant.now(), actor(requesterId),
                 "ANALYSIS_ACCESS_DENIED", "analysis " + analysisId, false));
+    }
+
+    private String detail(Long requesterId, Long analysisId) {
+        return "requester=" + actor(requesterId) + " analysis=" + analysisId;
     }
 
     public AuditLog auditLog() {
