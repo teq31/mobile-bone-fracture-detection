@@ -1,0 +1,45 @@
+% Chapter owner(s): Teodora. Edit only your own chapter; see docs/report/README.md.
+
+\section{Introduction}
+% =====================================================================
+
+\subsection{Problem}
+X-ray imaging is the first and cheapest test for a suspected fracture, but reading the image takes a
+trained eye. Subtle fractures, poor image quality and overlapping structures lead to missed or late
+diagnoses, especially in emergency departments and in smaller hospitals without a radiologist on duty
+\cite{jadhav2025,ju2026}. Children are a particular case: wrist trauma is frequent, the bones are still
+growing, and an untreated distal radius fracture can leave a deformity or chronic pain \cite{ju2026}.
+
+Deep learning models now reach a useful level on this task, yet most published work stops at a model
+and a metric. The systems that do reach users are mostly web pages with an upload form
+\cite{thota2024,paradava2025,jadhav2025}; few studies show where the fracture is, and fewer still
+consider who uses the result and how.
+
+\subsection{Objectives}
+\begin{enumerate}[label=O\arabic*.]
+  \item \textbf{Localize, not only classify.} Return the position of each fracture as a box with a
+        confidence, drawn on the original X-ray, so a person can check it.
+  \item \textbf{Work from a phone.} Accept a photo taken with the phone camera as well as image files,
+        and turn every input into the same internal X-ray image, with room for PDF and DICOM.
+  \item \textbf{Serve three kinds of users.} Patients get a first opinion and can book a doctor;
+        verified doctors compare the results of several models on the same X-ray; students practise
+        finding fractures and are scored.
+  \item \textbf{Make the result trustworthy.} Keep every analysis, record who saw what, check at
+        runtime that the analysis steps run in the right order, and test the pipeline to a measured
+        coverage.
+  \item \textbf{Deploy as one package.} Ship the service and the model as a single container image that
+        runs on a small server without a GPU.
+\end{enumerate}
+
+\subsection{Contributions}
+\begin{itemize}
+  \item A complete client--server system for pediatric wrist fracture detection, from the phone camera to
+        a stored, auditable result, using a published YOLOv8 model \cite{ju2026} exported to ONNX and run
+        in Java.
+  \item A multi-model comparison view for doctors in which every model draws its boxes in its own colour,
+        together with the boxes the models agree on.
+  \item A practice mode for students, scored by the overlap (IoU) between the student's box and the
+        reference box.
+  \item An engineering evaluation that the reviewed studies do not report: test coverage, load and stress
+        tests, security tests and runtime monitoring of the analysis pipeline.
+\end{itemize}

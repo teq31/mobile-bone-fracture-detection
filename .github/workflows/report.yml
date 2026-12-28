@@ -1,0 +1,43 @@
+# Builds the technical and research report (docs/report) into a PDF on every pull request
+# and push to main that changes it, and keeps the PDF as an artifact (report-pdf).
+# Nobody needs LaTeX installed: edit the .tex files, then download the PDF from the run.
+name: Report
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['docs/report/**', '.github/workflows/report.yml']
+  push:
+    branches: [main]
+    paths: ['docs/report/**', '.github/workflows/report.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: report-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pdf:
+    name: build report PDF
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile LaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: report.tex
+          working_directory: docs/report
+          latexmk_use_lualatex: false
+
+      - name: Upload PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-pdf
+          path: docs/report/report.pdf
+          if-no-files-found: error

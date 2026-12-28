@@ -1,0 +1,93 @@
+% Chapter owner(s): Teodora, Ianis. Edit only your own chapter; see docs/report/README.md.
+
+\section{Related work}
+% =====================================================================
+
+The seven studies we reviewed fall into two groups: those that \emph{classify} a whole image as fractured
+or not (or into fracture types), and those that \emph{detect} fractures as boxes in the image.
+Table~\ref{tab:related} summarises them.
+
+\subsection{Image classification}
+\textbf{MobileNet versus a plain CNN.} Thota et al.\ \cite{thota2024} train a CNN and a pre-trained
+MobileNet on 5,000 labelled bone X-rays from Kaggle (fracture / no fracture, 70:30 split, 256$\times$256
+input). MobileNet reaches 98.2\% accuracy against 86.0\% for the CNN, and both are offered in a Django web
+application. The authors point out that running such models on a phone still raises speed and hardware
+issues.
+
+\textbf{MobileNetV2 with Grad-CAM, deployed.} Paradava et al.\ \cite{paradava2025} fine-tune MobileNetV2
+(width multiplier 0.75, ImageNet weights, two training phases) on elbow X-rays labelled normal, hairline
+and displaced. They report 89.26\% accuracy, 91.52\% precision and 89.04\% F1, with 14 false negatives
+among 2,034 test images, and add Grad-CAM maps to show where the model looked. The model is served by
+Flask in a Docker container on an AWS EC2 instance with 2 vCPUs and 4\,GB of RAM and no GPU, the closest
+deployment to ours among the reviewed works.
+
+\textbf{A compact network for small data.} Ullah et al.\ \cite{ullah2026} design DeepWristFNet, a
+20-layer network with Fire and Shuffle modules, for only 193 wrist X-rays (111 fractured, 82 normal).
+After contrast enhancement and rotation it reaches 99.04\% validation and 87.93\% test accuracy, ahead of
+MobileNetV2 (81.03\%) and ResNet-18 (80.23\%) on the same split. On another dataset its accuracy falls to
+72.93\%, and the authors note that their Grad-CAM maps sometimes highlight a marker instead of the fracture:
+both are warnings about small datasets and about reading explanation maps uncritically.
+
+\textbf{CNNs versus a Vision Transformer.} Sin Win and Tun \cite{sinwin2026} compare ResNet50,
+MobileNetV3 Large and ViT-B/16 on 2,850 images in 14 classes (12 fracture types, normal X-rays and
+non-X-ray images taken from COCO), after Gaussian smoothing and CLAHE. ViT reaches 95\% accuracy against
+94\% for the two CNNs. Adding a ``not an X-ray'' class is a practical idea for an application that accepts
+any uploaded picture.
+
+\subsection{Object detection}
+\textbf{YOLOv8 on GRAZPEDWRI-DX.} Jadhav et al.\ \cite{jadhav2025} train YOLOv8 for 200 epochs on
+GRAZPEDWRI-DX, the public dataset of 20,327 pediatric wrist X-rays from the Medical University of Graz with
+boxes in nine classes. They report precision 0.801, recall 0.712 and mAP50 0.762, above YOLOv5 and YOLOv7
+variants, at about 30\,ms per image, and serve the model in ONNX format through a Streamlit web page. The
+split is random and, as the authors state, cannot be reproduced, so the numbers are not directly comparable
+with other work on the same dataset.
+
+\textbf{YOLOv8 on several bones.} Mithrra et al.\ \cite{mithrra2026} train YOLOv8m on about 8,000 X-rays in
+seven classes (elbow, fingers, forearm, humerus, shoulder and wrist), annotated with Label Studio, and report
+an overall detection accuracy of 72.3\%. Their related-work table lists the line of research of Ju et al.\
+on GRAZPEDWRI-DX, from plain YOLOv8 (mAP50 63.8\%) to attention-based variants (up to 67.07\%).
+
+\textbf{Feature context excitation.} Ju et al.\ \cite{ju2026} add four context modules (squeeze-and-excitation,
+global context, gather-excite and Gaussian context transformer) to YOLOv8 at three places of the network.
+On GRAZPEDWRI-DX at 1024\,px, YOLOv8+SE reaches mAP50 67.07\% and YOLOv8+GC 66.32\% at 7.9\,ms per image,
+against 63.58\% for plain YOLOv8-L and 65.78\% for the previous best (YOLOv8+ResCBAM), with almost no extra
+parameters (43.85\,M versus 43.61\,M). Fractures themselves are found with AP50 above 95\%; the mean is
+pulled down by rare classes such as ``bone anomaly'' (16\% at best). The code and trained weights are public.
+
+\begin{table}[H]
+\centering\small
+\caption{The reviewed studies. Accuracy and mAP50 are not comparable across rows: datasets and splits differ.}
+\label{tab:related}
+\begin{tabularx}{\linewidth}{@{}P{2.7cm}P{2.1cm}LP{2.3cm}P{2.6cm}@{}}
+\toprule
+Study & Task & Model and data & Best result & Delivered as \\
+\midrule
+Thota et al.\ 2024 \cite{thota2024} & classification & MobileNet vs CNN, 5,000 Kaggle X-rays & 98.2\% accuracy & Django web page \\
+Paradava et al.\ 2025 \cite{paradava2025} & classification (3 classes) & MobileNetV2 + Grad-CAM, elbow X-rays & 89.26\% accuracy & Flask, Docker, AWS EC2 \\
+Ullah et al.\ 2026 \cite{ullah2026} & classification & DeepWristFNet, 193 wrist X-rays & 87.93\% test accuracy & MATLAB code \\
+Sin Win, Tun 2026 \cite{sinwin2026} & classification (14 classes) & ViT-B/16, ResNet50, MobileNetV3 & 95\% accuracy (ViT) & -- \\
+Jadhav et al.\ 2025 \cite{jadhav2025} & detection & YOLOv8, GRAZPEDWRI-DX & mAP50 0.762 & Streamlit page, ONNX \\
+Mithrra et al.\ 2026 \cite{mithrra2026} & detection (7 classes) & YOLOv8m, 8,000 X-rays & 72.3\% accuracy & -- \\
+Ju et al.\ 2026 \cite{ju2026} & detection & FCE-YOLOv8, GRAZPEDWRI-DX & mAP50 67.07\% & public code and weights \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{What is missing, and where we stand}
+Three gaps run through the reviewed work.
+\begin{itemize}
+  \item \textbf{Localization.} Four of the seven studies only classify the whole image. A doctor or a
+        student cannot check a ``fracture: 98\%'' answer; a box can be checked at a glance. We therefore
+        build on detection, with the YOLOv8 weights that Ju et al.\ publish \cite{ju2026}.
+  \item \textbf{The system around the model.} Only \cite{paradava2025} and \cite{jadhav2025} describe a
+        deployment, and both stop at an upload page. None reports who may see a result, how results are
+        stored, how the service behaves under load, or how it is tested. These are the parts our report
+        measures.
+  \item \textbf{Different users.} All studies target a single expert user. Our application separates
+        patients, doctors and students and gives each one what they need: a first opinion, a comparison
+        of models, and practice with feedback.
+\end{itemize}
+We do not claim a better model: we reuse a published one, check that we reproduce its validation result
+(Section~\ref{sec:model}), and focus on turning it into a usable, measured system. Two ideas from the
+reviewed work are candidates for later: a ``not an X-ray'' class \cite{sinwin2026} and the lighter
+FCE-YOLOv8 variants \cite{ju2026} as additional models in the doctors' comparison.
