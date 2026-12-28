@@ -24,4 +24,27 @@ void main() {
   test('empty area draws nothing', () {
     expect(ImageFit.contain(const Size(10, 10), Size.zero).scale, 0);
   });
+
+  test('a box drawn on the screen goes back to image pixels', () {
+    // 800x400 image in a 400x400 area: scale 0.5, 100 px of black above
+    final fit = ImageFit.contain(const Size(800, 400), const Size(400, 400));
+
+    final box = fit.toImage(const Rect.fromLTWH(50, 150, 100, 50), const Size(800, 400));
+
+    expect(box.x, 100);
+    expect(box.y, 100);
+    expect(box.width, 200);
+    expect(box.height, 100);
+  });
+
+  test('a box drawn past the image is cut to the image', () {
+    final fit = ImageFit.contain(const Size(800, 400), const Size(400, 400));
+
+    final box = fit.toImage(const Rect.fromLTWH(350, 50, 100, 100), const Size(800, 400));
+
+    expect(box.x, 700);
+    expect(box.y, 0);
+    expect(box.width, 100);
+    expect(box.height, 100);
+  });
 }
