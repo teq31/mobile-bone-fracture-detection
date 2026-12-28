@@ -1,4 +1,8 @@
 # mobile-bone-fracture-detection
+
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=teq31_mobile-bone-fracture-detection&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=teq31_mobile-bone-fracture-detection)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=teq31_mobile-bone-fracture-detection&metric=coverage)](https://sonarcloud.io/summary/new_code?id=teq31_mobile-bone-fracture-detection)
+
 Mobile application for bone fracture detection and localization in X-ray images, with visual explanations, for orthopedic students.
 
 - **Backend:** Spring Boot (Java 21), H2 or PostgreSQL, AspectJ aspects, YOLOv8 model with ONNX Runtime
