@@ -2,6 +2,8 @@ package com.bonefracture.api;
 
 import com.bonefracture.monitor.AnalysisAccessMonitorAspect;
 import com.bonefracture.monitor.AnalysisPipelineMonitorAspect;
+import com.bonefracture.monitor.MonitorEvent;
+import com.bonefracture.monitor.MonitorEventLog;
 import com.bonefracture.monitor.MonitorRegistry;
 import com.bonefracture.monitor.MonitorStatus;
 import com.bonefracture.security.RequiresRole;
@@ -34,6 +36,13 @@ public class MonitorController {
         return MonitorRegistry.statuses().stream()
                 .sorted(Comparator.comparing(MonitorStatus::name))
                 .toList();
+    }
+
+    // the last events of every monitor, newest first: the same lines as "[MOP]" in the server log
+    @GetMapping("/events")
+    @RequiresRole(Role.ADMINISTRATOR)
+    public List<MonitorEvent> events() {
+        return MonitorEventLog.recent();
     }
 
     @DeleteMapping
