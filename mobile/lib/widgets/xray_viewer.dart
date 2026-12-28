@@ -11,6 +11,8 @@ class XRayViewer extends StatefulWidget {
   final List<BoundingBox> boxes;
   final List<String> labels;
   final List<double> confidences;
+  // one colour per box (the comparison draws every model in its colour); empty = all red
+  final List<Color> colors;
   final bool showBoxes;
   final bool showHeatmap;
 
@@ -20,6 +22,7 @@ class XRayViewer extends StatefulWidget {
     required this.boxes,
     required this.labels,
     required this.confidences,
+    this.colors = const [],
     this.showBoxes = true,
     this.showHeatmap = false,
   });
@@ -87,6 +90,7 @@ class _XRayViewerState extends State<XRayViewer> {
                           boxes: widget.boxes,
                           labels: widget.labels,
                           confidences: widget.confidences,
+                          colors: widget.colors,
                           showBoxes: widget.showBoxes,
                           showHeatmap: widget.showHeatmap,
                         ),
@@ -107,6 +111,7 @@ class _DetectionPainter extends CustomPainter {
   final List<BoundingBox> boxes;
   final List<String> labels;
   final List<double> confidences;
+  final List<Color> colors;
   final bool showBoxes;
   final bool showHeatmap;
 
@@ -115,6 +120,7 @@ class _DetectionPainter extends CustomPainter {
     required this.boxes,
     required this.labels,
     required this.confidences,
+    required this.colors,
     required this.showBoxes,
     required this.showHeatmap,
   });
@@ -129,7 +135,8 @@ class _DetectionPainter extends CustomPainter {
         _paintHeat(canvas, rect, confidences[i]);
       }
       if (showBoxes) {
-        _paintBox(canvas, rect, '${labels[i]} ${(confidences[i] * 100).round()}%');
+        _paintBox(canvas, rect, '${labels[i]} ${(confidences[i] * 100).round()}%',
+            i < colors.length ? colors[i] : _boxColor);
       }
     }
   }
@@ -148,23 +155,27 @@ class _DetectionPainter extends CustomPainter {
     canvas.drawCircle(rect.center, radius, paint);
   }
 
-  void _paintBox(Canvas canvas, Rect rect, String text) {
+  void _paintBox(Canvas canvas, Rect rect, String text, Color color) {
     canvas.drawRect(
       rect,
       Paint()
-        ..color = _boxColor
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5,
     );
     final label = TextPainter(
       text: TextSpan(
         text: ' $text ',
-        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+        // dark text on light colours (yellow, cyan), white on the others
+        style: TextStyle(
+            color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     final top = rect.top - label.height < 0 ? rect.bottom : rect.top - label.height;
-    canvas.drawRect(Rect.fromLTWH(rect.left, top, label.width, label.height), Paint()..color = _boxColor);
+    canvas.drawRect(Rect.fromLTWH(rect.left, top, label.width, label.height), Paint()..color = color);
     label.paint(canvas, Offset(rect.left, top));
   }
 
@@ -173,6 +184,7 @@ class _DetectionPainter extends CustomPainter {
       old.fit.scale != fit.scale ||
       old.fit.offset != fit.offset ||
       old.boxes != boxes ||
+      old.colors != colors ||
       old.showBoxes != showBoxes ||
       old.showHeatmap != showHeatmap;
 }
