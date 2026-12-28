@@ -1,0 +1,80 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- look (same as the lab 7 report) ----------
+\definecolor{accent}{HTML}{1F4E9A}
+\definecolor{soft}{HTML}{EEF3FB}
+\definecolor{muted}{HTML}{5B6573}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.4em}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em, topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}Mobile Bone-Fracture Detection}
+\fancyhead[R]{\small\color{muted}Technical and research report -- draft}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\todo}[1]{\colorbox{soft}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\color{muted}\textbf{To be written:} #1}}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\color{accent} Mobile Bone-Fracture Detection}\\[0.4em]
+{\large Fracture detection and localization in X-ray images on a phone, for patients, doctors and students}\\[1em]
+Teodora Nechita (coordinator) \quad Federica Ghiuzan \quad Alexandra Terchea \quad Ianis Dascaliu\\[0.3em]
+{\small\color{muted} Draft for the presentation of 4 January 2027: chapters 1--3. Chapters 4--7 follow on 11 January.}
+\end{center}
+
+\begin{abstract}
+\noindent
+Wrist fractures are among the most frequent injuries of children, and they are read from X-rays by
+radiologists who are not always available. We built a mobile application that sends an X-ray to a
+server, where a YOLOv8 detector trained on the GRAZPEDWRI-DX dataset finds and boxes the fractures.
+Doctors compare several models on the same X-ray, each drawn in its own colour, and students practise
+finding fractures and are scored against the reference boxes. This report reviews seven recent studies
+on automated fracture detection, places our system among them, and describes its architecture: a
+Flutter client, a Spring Boot service with an analysis pipeline built on the Adapter, Facade, Strategy
+and Composite patterns, aspect-oriented cross-cutting concerns, runtime monitors and a containerised
+deployment.
+\end{abstract}
+
+\input{chapters/introduction}
+\input{chapters/related-work}
+\input{chapters/architecture}
+\input{chapters/models}
+\input{chapters/testing}
+\input{chapters/student-practice}
+\input{chapters/conclusions}
+
+\input{chapters/references}
+
+\end{document}
