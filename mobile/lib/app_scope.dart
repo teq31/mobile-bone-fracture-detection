@@ -8,6 +8,7 @@ import 'services/api_client.dart';
 import 'services/appointment_service.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
+import 'services/practice_service.dart';
 
 class AppState extends ChangeNotifier {
   final ApiClient api;
@@ -17,6 +18,7 @@ class AppState extends ChangeNotifier {
   late final AppointmentService appointments = AppointmentService(api);
   late final NotificationService notifications = NotificationService(api);
   late final AdminService admin = AdminService(api);
+  late final PracticeService practice = PracticeService(api);
 
   User? _user;
 

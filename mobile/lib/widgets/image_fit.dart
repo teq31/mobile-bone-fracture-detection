@@ -21,4 +21,14 @@ class ImageFit {
 
   Rect toScreen(BoundingBox box) =>
       Rect.fromLTWH(offset.dx + box.x * scale, offset.dy + box.y * scale, box.width * scale, box.height * scale);
+
+  // the other way: a box drawn on the screen back to image pixels, cut to the image
+  BoundingBox toImage(Rect rect, Size imageSize) {
+    if (scale == 0) return const BoundingBox(x: 0, y: 0, width: 0, height: 0);
+    final left = ((rect.left - offset.dx) / scale).clamp(0.0, imageSize.width);
+    final top = ((rect.top - offset.dy) / scale).clamp(0.0, imageSize.height);
+    final right = ((rect.right - offset.dx) / scale).clamp(0.0, imageSize.width);
+    final bottom = ((rect.bottom - offset.dy) / scale).clamp(0.0, imageSize.height);
+    return BoundingBox(x: left, y: top, width: right - left, height: bottom - top);
+  }
 }
